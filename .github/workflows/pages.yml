@@ -28,7 +28,7 @@ jobs:
       - name: Prepare the viewer and photo assets
         run: |
           mkdir public
-          cp -R index.html style.css app.js model.js photos.js tour.js photos thumbs vendor public/
+          cp -R index.html style.css app.js model.js photos.js tour.js photos thumbs maps vendor public/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public

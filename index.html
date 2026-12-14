@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f3f5f8">
 <title>Honda Jazz Hybrid · Walkaround</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <header>
@@ -15,12 +15,13 @@
 </header>
 <main>
   <section id="viewer">
-    <div id="stage" tabindex="0" aria-label="Illustrative car model. Drag or use the arrow keys to rotate. Use plus and minus to zoom."></div>
+    <div id="stage" tabindex="0" aria-label="Photo-mapped car model. Drag or use the arrow keys to rotate. Use plus and minus to zoom."></div>
+    <div id="loading" role="status">Loading car photos…</div>
     <div class="identity">
       <h1>Honda Jazz <span>Hybrid</span></h1>
       <div class="specs"><i></i>Silver <em></em><button id="odo" data-i="gauge" title="View the odometer photo">67,127 km</button><em></em>Right-hand drive</div>
     </div>
-    <div class="switches"><button id="points" aria-pressed="true">Hotspots <i></i></button></div>
+    <div class="switches"><button id="points" aria-pressed="false">Hotspots <i></i></button></div>
     <div class="tools">
       <button data-i="plus" title="Zoom in" aria-label="Zoom in" id="closer"></button>
       <button data-i="minus" title="Zoom out" aria-label="Zoom out" id="farther"></button>
@@ -31,7 +32,9 @@
       <button id="spin" data-i="orbit" aria-label="Auto-rotate" aria-pressed="false" title="Auto-rotate">Drag to rotate</button>
       <button data-i="next" id="turnRight" aria-label="Rotate right"></button>
     </div>
-    <div class="legend">Illustrative 3D model</div>
+    <button id="source" title="Inspect this angle">
+      <img id="sourceImg" alt=""><span><small>Actual photo</small><strong id="sourceTitle"></strong></span><i data-i="expand"></i>
+    </button>
     <button id="notes" data-i="note">Condition notes</button>
   </section>
   <section id="tray">
@@ -55,7 +58,7 @@
 </dialog>
 <script src="vendor/three.min.js"></script>
 <script src="photos.js"></script>
-<script src="model.js"></script>
-<script src="tour.js"></script>
-<script src="app.js"></script>
+<script src="model.js?v=2"></script>
+<script src="tour.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body></html>

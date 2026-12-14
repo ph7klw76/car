@@ -140,3 +140,33 @@ small{color:#aab6cf;font-size:13px}
 }
 @media(max-height:580px) and (min-width:761px){header{height:56px}#viewer{min-height:380px}.identity{top:16px}.steer,#notes{bottom:10px}.legend{bottom:21px}}
 
+#source{position:absolute;left:var(--pad);bottom:24px;display:flex;flex-direction:column;align-items:stretch;text-align:left;width:clamp(164px,15vw,232px);background:white;box-shadow:var(--shadow);border:1px solid #d5dbe5;border-radius:16px;padding:5px;gap:0}
+#source:hover{box-shadow:0 0 0 2px var(--blue)}
+#source img{width:100%;height:clamp(100px,9vw,155px);object-fit:cover;border-radius:11px}
+#source span{padding:9px 9px 6px}
+#source small,#source strong{display:block}
+#source small{font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:#56657a}
+#source strong{font-size:15px;font-weight:630}
+#source i{position:absolute;top:13px;right:13px;background:#172131b8;border-radius:50%;color:white;display:grid;place-items:center;width:30px;height:30px}
+#source i svg{width:16px}
+#source.damage strong{color:#ab4c00}
+@media(max-width:1190px),(max-height:640px){
+ #source{width:185px;flex-direction:row;align-items:center;bottom:17px}
+ #source img{width:62px;height:54px}
+ #source span{padding:3px 0 3px 9px}
+ #source strong{font-size:14px}#source i{display:none}
+}
+@media(max-width:760px){
+ #source{bottom:75px;left:var(--pad);width:min(185px,53%);height:60px}
+ #source img{height:48px;width:55px}#source strong{font-size:13px}#source small{font-size:9px}
+}
+#loading{position:absolute;top:48%;left:50%;transform:translate(-50%,-50%);font-size:14px;font-weight:600;color:#3a4760;text-align:center}
+#stage:not(.ready){visibility:hidden}
+@media (max-width:420px){#source{width:51%;max-width:176px}#source span{padding-left:6px}}
+@media (max-width:358px){#source{width:49%}#source img{width:42px}#source strong{font-size:12px}}
+@media (min-width:1191px) and (max-aspect-ratio: 8/5){
+ #source{width:185px;flex-direction:row;align-items:center;bottom:17px}
+ #source img{width:62px;height:54px}
+ #source span{padding:3px 0 3px 9px}
+ #source strong{font-size:14px}#source i{display:none}
+}

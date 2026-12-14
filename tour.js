@@ -3,13 +3,36 @@ function tour(){
  const renderer=new T.WebGLRenderer({alpha:true,antialias:true});
  renderer.setPixelRatio(Math.min(2,devicePixelRatio));
  host.append(renderer.domElement);
- scene.add(makeJazz(T),new T.HemisphereLight(0xffffff,0x9aa0ae,1.16));
+ scene.add(makeJazz(T,()=>{dirty=true}),new T.HemisphereLight(0xffffff,0x9aa0ae,1.16));
  for(const [x,y,z,power] of [[-4,6,4,1.32],[3,4,-4,1.64],[-4,2,-3,.9]]){
    const light=new T.DirectionalLight(0xfffefe,power);light.position.set(x,y,z);scene.add(light);
  }
  const {PI,cos,sin,max,min}=Math;
- let angle=-.665,tilt=.188,zoom=1,show=true,auto=false, dirty=true;
+ let angle=2.37,tilt=.188,zoom=1,show=false,auto=false, dirty=true;
  let w,h,dist,offset;
+ // Angle zero faces the left doors. This preview stays available with pins off.
+ const viewpoints=[
+   [0,1543,'Left doors'],[25,1569,'Left rear'],[50,1534,'Left rear'],[78,1536,'Tailgate'],
+   [102,1568,'Rear panel'],[124,1537,'Right bumper'],[138,1538,'Right rear'],
+   [157,1564,'Arch scuffs'],[177,1566,'Rear door'],[193,1539,'Driver’s door'],
+   [213,1563,'Front wheel'],[230,1540,'Right front'],[256,1541,'Front end'],
+   [279,1573,'Bonnet'],[301,1572,'Left front'],[321,1542,'Left wing'],[340,1571,'Front wheel']
+ ];
+ let currentId;
+ function followCamera(){
+   const deg=(angle*180/PI%360+360)%360;
+   const distance=a=>180-Math.abs(180-Math.abs(a-deg));
+   const [,id,label]=tilt>.78?(Math.sin(angle)<0?[0,1558,'Front roof']:[0,1559,'Rear roof']):
+      viewpoints.reduce((a,b)=>distance(a[0])<=distance(b[0])?a:b);
+   if(id===currentId)return;
+   currentId=id;
+   $('sourceImg').src=photoURL(id,'thumbs');
+   $('sourceImg').style.objectPosition=id===1564?'50% 27%':id===1534?'50% 22%':'center';
+   $('sourceTitle').textContent=label;
+   $('source').setAttribute('aria-label','Open photo · '+byId(id).title);
+   $('source').classList.toggle('damage',id===1564||id===1537);
+ }
+ $('source').onclick=()=>{spin(false);selectArea(byId(currentId).area,currentId)};
  const pins=[
    [1541,-1.90,.852,.18,'Front end','front'],
    [1546,-.815,1.23,-.11,'Dashboard','front'],
@@ -20,7 +43,7 @@ function tour(){
    [1569,1.29,.39,.87,'Left rear wheel','left'],
    [1536,2,.78,0,'Rear & boot','rear'],
    [1545,1.86,1.17,.05,'Boot','rear'],
-   [1564,1.29,.69,-.87,'Right rear arch · Scuffs','right'],
+   [1564,1.53,.75,-.87,'Right rear arch · Scuffs','right'],
    [1563,-1.23,.34,-.87,'Right front wheel','right'],
    [1539,-.15,.67,-.87,'Right side','right'],
    [1584,-.24,1.16,-.8,'Front cabin','right'],
@@ -43,9 +66,14 @@ function tour(){
  }
  function draw(){
    if(!w||!h||$('viewer').hidden)return;
-   cam.position.set(sin(angle)*cos(tilt),sin(tilt),cos(angle)*cos(tilt)).multiplyScalar(dist/zoom).add(new T.Vector3(0,.756,0));
+   // Increase the working distance for steep views so the nose and tail
+   // clear the controls when looking down the car's entire length.
+   const vertical=.82*cos(tilt)+(1.02*Math.abs(cos(angle))+1.99*Math.abs(sin(angle)))*sin(tilt);
+   const distance=max(dist,vertical/(.722*Math.tan(PI*cam.fov/360)));
+   cam.position.set(sin(angle)*cos(tilt),sin(tilt),cos(angle)*cos(tilt)).multiplyScalar(distance/zoom).add(new T.Vector3(0,.756,0));
    cam.lookAt(0,.756,0);cam.setViewOffset(w,h,0,-offset,w,h);
    renderer.render(scene,cam);
+   followCamera();
    const visible={front:-sin(angle),rear:sin(angle),left:cos(angle),right:-cos(angle),top:tilt+.16};
    const placed=[];
    for(const {el,pos,side} of pins){
@@ -69,12 +97,12 @@ function tour(){
  function move(dx,dy=0,k=1){
    spin(false);angle+=dx;tilt=clamp(tilt+dy,.025,1.39);zoom=clamp(zoom*k,.76,2.15);dirty=true;
  }
- function reset(){angle=-.665;tilt=.188;zoom=1;move(0)}
+ function reset(){angle=2.37;tilt=.188;zoom=1;move(0)}
  $('closer').onclick=()=>move(0,0,1.15);
  $('farther').onclick=()=>move(0,0,1/1.15);
  $('home').onclick=reset;
- $('turnLeft').onclick=()=>move(-PI/6);
- $('turnRight').onclick=()=>move(PI/6);
+ $('turnLeft').onclick=()=>move(-PI/12);
+ $('turnRight').onclick=()=>move(PI/12);
  $('spin').onclick=()=>spin(!auto);
  $('points').onclick=()=>{$('points').setAttribute('aria-pressed',show=!show);dirty=true};
  host.onkeydown=e=>{
