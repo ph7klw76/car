@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f3f5f8">
+<title>Honda Jazz Hybrid · Walkaround</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><svg width="38" height="36" viewBox="0 0 38 36" fill="none" aria-hidden="true"><path d="M4 11 19 3l15 8-15 8z" fill="#376bff"/><path d="m4 17 15 8 15-8M4 24l15 8 15-8" stroke="#204fef" stroke-width="3.5" stroke-linejoin="round"/></svg>Walkaround</div>
+  <nav><button id="modelTab" class="active" data-i="cube" aria-pressed="true">3D view</button><button id="galleryTab" data-i="grid" aria-pressed="false">Photos <b>53</b></button></nav>
+  <div class="actions"><button id="help" data-i="info" title="About this tour" aria-label="About this tour"></button><button id="full" data-i="expand" title="Full screen" aria-label="Full screen"></button></div>
+</header>
+<main>
+  <section id="viewer">
+    <div id="stage" tabindex="0" aria-label="Illustrative car model. Drag or use the arrow keys to rotate. Use plus and minus to zoom."></div>
+    <div class="identity">
+      <h1>Honda Jazz <span>Hybrid</span></h1>
+      <div class="specs"><i></i>Silver <em></em><button id="odo" data-i="gauge" title="View the odometer photo">67,127 km</button><em></em>Right-hand drive</div>
+    </div>
+    <div class="switches"><button id="points" aria-pressed="true">Hotspots <i></i></button></div>
+    <div class="tools">
+      <button data-i="plus" title="Zoom in" aria-label="Zoom in" id="closer"></button>
+      <button data-i="minus" title="Zoom out" aria-label="Zoom out" id="farther"></button>
+      <button data-i="reset" title="Reset view" aria-label="Reset view" id="home"></button>
+    </div>
+    <div class="steer">
+      <button data-i="prev" id="turnLeft" aria-label="Rotate left"></button>
+      <button id="spin" data-i="orbit" aria-label="Auto-rotate" aria-pressed="false" title="Auto-rotate">Drag to rotate</button>
+      <button data-i="next" id="turnRight" aria-label="Rotate right"></button>
+    </div>
+    <div class="legend">Illustrative 3D model</div>
+    <button id="notes" data-i="note">Condition notes</button>
+  </section>
+  <section id="tray">
+    <div class="heading"><h2>Inspection areas</h2><button id="seeAll">View all photos <span data-i="arrow"></span></button></div>
+    <div id="cards"></div>
+  </section>
+  <section id="gallery" hidden>
+    <div class="heading"><h2>Inspection photos</h2><button id="back" data-i="cube">Back to 3D</button></div>
+    <div id="filters"></div>
+    <div id="grid"></div>
+  </section>
+</main>
+<dialog id="panel"><div class="heading"><h2 id="panelTitle"></h2><button data-i="close" id="dismiss" aria-label="Close"></button></div><div id="content"></div></dialog>
+<dialog id="lightbox">
+  <div class="topline"><div><small id="area"></small><h2 id="title"></h2></div>
+  <div class="actions"><button id="smaller" aria-label="Zoom out" data-i="minus"></button><button id="size" title="Reset zoom">100%</button><button id="larger" aria-label="Zoom in" data-i="plus"></button><button data-i="close" id="exit" aria-label="Close photo"></button></div></div>
+  <div id="photo"><img id="picture" draggable="false" alt=""></div>
+  <button id="prev" data-i="prev" aria-label="Previous photo"></button>
+  <button id="next" data-i="next" aria-label="Next photo"></button>
+  <div id="caption"></div><div id="strip"></div>
+</dialog>
+<script src="vendor/three.min.js"></script>
+<script src="photos.js"></script>
+<script src="model.js"></script>
+<script src="tour.js"></script>
+<script src="app.js"></script>
+</body></html>
