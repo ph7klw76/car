@@ -18,11 +18,11 @@ function icon(name,size=19){
 document.querySelectorAll('[data-i]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.i)));
 function gestures(el,change,end=()=>{}){
  const active=new Map();
- let travel=0,vertical=0,multi=false,then;
+ let travel=0,vertical=0,multi=false,then,path;
  const span=()=>{const [a,b]=active.values();return Math.hypot(b.x-a.x,b.y-a.y)||1};
  el.onpointerdown=e=>{
    if(e.target.closest('button')||e.button!==0)return;
-   if(!active.size){travel=vertical=0;multi=false;then=Date.now()}else multi=true;
+   if(!active.size){path=travel=vertical=0;multi=false;then=Date.now()}else multi=true;
    active.set(e.pointerId,e);el.setPointerCapture(e.pointerId);
  };
  el.onpointermove=e=>{
@@ -30,17 +30,37 @@ function gestures(el,change,end=()=>{}){
    let pinch=active.size===2,prior=pinch?span():1;
    active.set(e.pointerId,e);
    if(pinch)change(0,0,span()/prior);
-   else{const dx=e.x-old.x,dy=e.y-old.y;travel+=dx;vertical+=dy;change(dx,dy,1)}
+   else{const dx=e.x-old.x,dy=e.y-old.y;travel+=dx;vertical+=dy;path+=Math.hypot(dx,dy);change(dx,dy,1)}
  };
  el.onpointerup=e=>{
-   if(active.delete(e.pointerId)&&!multi)end(travel,vertical,Date.now()-then);
+   if(active.delete(e.pointerId)&&!multi)end(travel,vertical,Date.now()-then,e,path);
  };
  el.onpointercancel=el.onlostpointercapture=e=>active.delete(e.pointerId);
 }
 const photoURL=(id,dir='photos')=>dir+'/'+id+'.jpg';
 const thumb=(id)=>'<img draggable="false" src="'+photoURL(id,'thumbs')+'" alt="">';
 $('cards').innerHTML=areas.map((a,i)=>'<button class="card" data-area="'+i+'">'+thumb(a.cover)+'<span>'+a.name+'</span><b>'+icon('camera',13)+a.photos.length+'</b></button>').join('');
-$('cards').onclick=e=>{const b=e.target.closest('button');if(b)selectArea(+b.dataset.area)};
+const areaCards=$('cards').innerHTML;
+const inside={
+ frontR:[[1575,'Front seats'],[1577,'Driver’s door'],[1576,'Footwell'],[1586,'Steering'],[1546,'Instruments'],[1548,'Controls'],[1549,'Cushions'],[1555,'Seat fabric']],
+ frontL:[[1584,'Front cabin'],[1585,'Door trim'],[1556,'Footwell'],[1557,'Dashboard'],[1575,'Console'],[1555,'Seat fabric'],[1549,'Cushions'],[1586,'Gear selector']],
+ rearR:[[1578,'Rear cabin'],[1580,'Door trim'],[1579,'Rear floor'],[1581,'Cushion'],[1553,'Seat fabric'],[1554,'Headrests'],[1551,'Seat backs'],[1587,'Headlining']],
+ rearL:[[1550,'Rear bench'],[1583,'Door trim'],[1552,'Legroom'],[1581,'Cushion'],[1553,'Seat fabric'],[1551,'Seat backs'],[1582,'Seat tops'],[1587,'Headlining']],
+ boot:[[1545,'Open boot'],[1536,'Tailgate'],[1568,'Rear panel'],[1537,'Right bumper'],[1544,'Left bumper'],[1534,'Left rear'],[1554,'Rear glass'],[1587,'Headlining']]
+};
+function inspect(key,id){openPhoto(inside[key].map(([n])=>byId(n)),id)}
+let cabinKey;
+function showCabin(key){
+ if(cabinKey===key)return;
+ cabinKey=key;
+ $('cards').innerHTML=key?inside[key].map(([id,name])=>'<button class="card" data-id="'+id+'">'+thumb(id)+'<span>'+name+'</span><b>'+icon('camera',14)+'</b></button>').join(''):areaCards;
+ $('cards').scrollLeft=0;
+}
+$('cards').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(cabinKey)inspect(cabinKey,+b.dataset.id);
+ else selectArea(+b.dataset.area);
+};
 let stopSpin=()=>{};
 function gallery(on){
  stopSpin();
@@ -71,7 +91,7 @@ $('dismiss').onclick=()=>$('panel').close();
 $('panel').onclick=e=>{if(e.target===$('panel')){
  const r=$('panel').getBoundingClientRect();if(e.x<r.left||e.x>r.right||e.y<r.top||e.y>r.bottom)$('panel').close();
 }};
-$('help').onclick=()=>panel('Explore this Honda Jazz','<p>Drag the car to turn it or tilt the view. Scroll or pinch to zoom. Select a plus sign to inspect the corresponding photographs.</p><p>Use the arrow keys to rotate the model. Press Home to reset. In a photo, double-click to zoom, drag to pan and use the left and right arrows to browse. Press Escape to go back.</p><p>The model uses 16 photos projected onto an approximate 3D shape. Some areas may look stretched or differ in brightness. The actual photo preview changes as you rotate. Open it to check the detail or browse all 53 photos. The registration number is masked. Mileage is the reading shown in the supplied photo.</p><p>These photos do not show the engine bay or underbody and cannot establish mechanical or battery health.</p>');
+$('help').onclick=()=>panel('Explore this Honda Jazz','<p>Tap a door or the boot to open it. Tap the exposed interior to see the photo, or choose a close-up below. Tap the door again to close it. The Driver button opens the right front door.</p><p>Drag or use the arrow keys to rotate. Scroll or pinch to zoom. Turn on Hotspots for more photos. Home resets the view and closes everything.</p><p>In a photo, double-click to zoom, drag to pan and use the left and right arrows to browse. Press Escape to go back.</p><p>25 photos are mapped to an approximate 3D body with recessed photo views of the seats and luggage area. The boot has one interior view. Some details may stretch or differ in brightness. Use the full photos to judge wear. The registration is masked. Mileage is the photographed reading.</p><p>The photos do not show the engine bay or underbody and cannot establish mechanical or battery health.</p>');
 $('notes').onclick=()=>{
  panel('Condition notes','<p>Select an observation to inspect the photograph.</p>'+[1564,1537,1555,1553].map(id=>{const p=byId(id);return '<button data-id="'+id+'">'+thumb(id)+'<div>'+p.title+'<span>'+p.note+'</span></div></button>'}).join('')+'<p>These are visual observations only. Review the full set for other signs of wear.</p>');
 };

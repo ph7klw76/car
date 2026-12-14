@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f3f5f8">
 <title>Honda Jazz Hybrid · Walkaround</title>
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <header>
@@ -15,7 +15,7 @@
 </header>
 <main>
   <section id="viewer">
-    <div id="stage" tabindex="0" aria-label="Photo-mapped car model. Drag or use the arrow keys to rotate. Use plus and minus to zoom."></div>
+    <div id="stage" tabindex="0" aria-label="Photo-mapped car model. Tap a door or the boot to open it. Drag or use the arrow keys to rotate. Use plus and minus to zoom."></div>
     <div id="loading" role="status">Loading car photos…</div>
     <div class="identity">
       <h1>Honda Jazz <span>Hybrid</span></h1>
@@ -38,7 +38,17 @@
     <button id="notes" data-i="note">Condition notes</button>
   </section>
   <section id="tray">
-    <div class="heading"><h2>Inspection areas</h2><button id="seeAll">View all photos <span data-i="arrow"></span></button></div>
+    <div class="heading entryBar"><h2>Doors &amp; boot</h2>
+      <div id="entries" role="group" aria-label="Open or close doors and boot">
+        <button data-part="frontR" aria-pressed="false">Driver</button>
+        <button data-part="frontL" aria-pressed="false">Passenger</button>
+        <button data-part="rearR" aria-pressed="false">Rear right</button>
+        <button data-part="rearL" aria-pressed="false">Rear left</button>
+        <button data-part="boot" aria-pressed="false">Boot</button>
+        <button id="allParts">Open all</button>
+      </div>
+      <button id="seeAll">All photos <span data-i="arrow"></span></button>
+    </div>
     <div id="cards"></div>
   </section>
   <section id="gallery" hidden>
@@ -58,7 +68,7 @@
 </dialog>
 <script src="vendor/three.min.js"></script>
 <script src="photos.js"></script>
-<script src="model.js?v=2"></script>
-<script src="tour.js?v=2"></script>
-<script src="app.js?v=2"></script>
+<script src="model.js?v=3"></script>
+<script src="tour.js?v=3"></script>
+<script src="app.js?v=3"></script>
 </body></html>

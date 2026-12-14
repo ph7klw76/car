@@ -27,7 +27,7 @@ function makeJazz(T,refresh) {
    return add(new T.TubeGeometry(path,max(12,points.length*2),r,6),m);
  }
  const range=(n,fn)=>Array.from({length:n+1},(_,i)=>fn(i/n));
- const wide=new Set([1536,1573,1540,1539,1543,1558,1559,1537]);
+ const wide=new Set([1536,1573,1540,1539,1543,1558,1559,1537,1545,1577,1580,1585]);
  const cache=new Map(),loader=new T.TextureLoader();
  let loaded=0;
  function ready(){
@@ -67,6 +67,7 @@ function makeJazz(T,refresh) {
  const fragmentShader=`
    uniform sampler2D photograph;
    uniform float warmth;
+   uniform float clarity;
    varying vec2 st;
    varying vec2 weight;
    varying vec3 n;
@@ -81,8 +82,89 @@ function makeJazz(T,refresh) {
      rgb=rgb*(weight.x/(1.+max(0.,weight.x-1.)*.70*l));
      float edge=pow(1.-clamp(abs(dot(normalize(n),normalize(ray))),0.,1.),3.);
      rgb+=.075*edge;
-     gl_FragColor=vec4(rgb,weight.y);
+     gl_FragColor=vec4(rgb,weight.y*(1.-clarity));
    }`;
+ // All positions are specified in body coordinates. Each carrier initially
+ // cancels its pivot so the original UV seams still line up when closed.
+ const parts={};
+ function hinge(key,origin,axis,angle){
+   const pivot=new T.Group(),carrier=new T.Group();
+   car.add(pivot);pivot.add(carrier);
+   pivot.position.set(...origin);carrier.position.copy(pivot.position).negate();
+   pivot.userData.part=key;
+   const part={key,pivot,carrier,axis,angle,amount:0,target:0,windows:[]};
+   parts[key]=part;return part;
+ }
+ const doors={};
+ for(const s of [-1,1]){
+   const suffix=s===1?'L':'R';
+   doors[s]=[hinge('front'+suffix,[-.867,.7,.804*s],'y',-s*1.22),
+             hinge('rear'+suffix,[.228,.7,.803*s],'y',-s*1.19)];
+ }
+ const boot=hinge('boot',[1.69,1.445,0],'z',1.685);
+ // Each test is signed distance up to scale. Clip crossing triangles and
+ // interpolate their photo coordinates to keep a continuous closed body.
+ const cuts=[
+   [p=>p[1]-.211,p=>1.414+.105*p[0]-p[1],p=>p[0]+.87,p=>.228-p[0],p=>p[0]+.87-1.53*(p[1]-.98)],
+   [p=>p[1]-.211,p=>1.412-p[1],p=>p[0]-.228,p=>1.19-p[0],p=>.63+.66*p[1]-p[0]]
+ ];
+ const hatchCut=[p=>p[1]-.404,p=>.591-p[2],p=>.591+p[2]];
+ function splitMesh(mesh,regions,windowPane=false){
+   const g=mesh.geometry,attrs=Object.entries(g.attributes).filter(([name])=>name!=='normal');
+   const stride=attrs.reduce((n,[,a])=>n+a.itemSize,0);
+   const vertices=Array.from({length:g.attributes.position.count},(_,i)=>{
+     const a=[];
+     for(const [,attr] of attrs)for(let k=0;k<attr.itemSize;k++)a.push(attr.array[i*attr.itemSize+k]);
+     return a;
+   });
+   const bins=new Map([[car,[]],...regions.map(([part])=>[part.carrier,[]])]);
+   function emit(dest,poly){
+     const out=bins.get(dest);
+     for(let i=2;i<poly.length;i++)out.push(...poly[0],...poly[i-1],...poly[i]);
+   }
+   function partition(poly,i){
+     if(i===regions.length){emit(car,poly);return}
+     const [part,planes]=regions[i];
+     for(const plane of planes){
+       let positive=0;
+       for(const p of poly)if(plane(p)>=-1e-7)positive++;
+       if(!positive){partition(poly,i+1);return}
+       if(positive===poly.length)continue;
+       const fitted=[],remaining=[];
+       let a=poly.at(-1),da=plane(a);
+       for(const b of poly){
+         const db=plane(b);
+         if((da>=-1e-7)!==(db>=-1e-7)){
+           const joint=mix(a,b,clamp(da/(da-db)));
+           fitted.push(joint);remaining.push(joint);
+         }
+         (db>=-1e-7?fitted:remaining).push(b);a=b;da=db;
+       }
+       partition(remaining,i+1);poly=fitted;
+     }
+     emit(part.carrier,poly);
+   }
+   const idx=g.index.array;
+   for(let i=0;i<idx.length;i+=3)partition([vertices[idx[i]],vertices[idx[i+1]],vertices[idx[i+2]]],0);
+   mesh.removeFromParent();g.dispose();
+   for(const [dest,bin] of bins){
+     if(!bin.length)continue;
+     const out=new T.BufferGeometry(),data=new T.InterleavedBuffer(new Float32Array(bin),stride);
+     let start=0;
+     for(const [name,a] of attrs){
+       out.setAttribute(name,new T.InterleavedBufferAttribute(data,a.itemSize,start));start+=a.itemSize;
+     }
+     let mat=mesh.material;
+     if(windowPane&&dest!==car){
+       mat=mat.clone();
+       mat.uniforms.photograph.value=mesh.material.uniforms.photograph.value;
+       mat.transparent=true;mat.depthWrite=false;mat.forceSinglePass=true;
+       regions.find(([p])=>p.carrier===dest)[0].windows.push(mat);
+     }
+     out.computeVertexNormals();dest.add(new T.Mesh(out,mat));
+   }
+ }
+ const splitSide=(mesh,s,pane=false)=>splitMesh(mesh,doors[s].map((part,i)=>[part,cuts[i]]),pane);
  function patch(id,nx,ny,position,uv,gain=1,warmth=1,overlay=false){
    const xyz=[],coords=[],idx=[],values=[];
    for(let i=0;i<=nx;i++)for(let j=0;j<=ny;j++){
@@ -100,7 +182,7 @@ function makeJazz(T,refresh) {
    if(!uv)return add(g,id);
    g.setAttribute('uv',new T.Float32BufferAttribute(coords,2));
    g.setAttribute('values',new T.Float32BufferAttribute(values,2));
-   const m=new T.ShaderMaterial({uniforms:{photograph:{value:texture(id)},warmth:{value:warmth}},
+   const m=new T.ShaderMaterial({uniforms:{photograph:{value:texture(id)},warmth:{value:warmth},clarity:{value:0}},
      vertexShader,fragmentShader,side:T.DoubleSide,transparent:overlay,depthWrite:!overlay,
      polygonOffset:overlay,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
    return add(g,m);
@@ -129,6 +211,7 @@ function makeJazz(T,refresh) {
  const cab=(s,x,t,d=0)=>[x,lerp(waist(x),edge(x),t),s*(lerp(sideWidth(x,waist(x)),half(x),t)+.02*sin(t*PI)+d)];
  // Front and rear have independent mappings. The grille, tailgate, badges,
  // wiper and registration masks are all from the owner's photographs.
+ let hatchPoint;
  for(const nose of [true,false]){
    const x=nose?front:rear;
    const outline=nose?[[0,.088],[.12,.13],[.3,.15],[.42,.164],[.57,.148],[.8,.141],[1,.102]]:
@@ -155,7 +238,7 @@ function makeJazz(T,refresh) {
      [.82,36,189,166,261,284,266,403,263,560,198,1.73],
      [1,40,155,153,226,289,243,423,231,560,166,1.56]
    ];
-   patch(nose?1573:1536,112,60,(u,v)=>endPoint(2*u-1,v),(u,v)=>{
+   const fasciaMesh=patch(nose?1573:1536,112,60,(u,v)=>endPoint(2*u-1,v),(u,v)=>{
      if(nose){
        const [a,b,c,d,e,f,g,h,i,j,k]=interp(fascia,v);
        const t=2*u-1;
@@ -167,7 +250,11 @@ function makeJazz(T,refresh) {
      const f=abs(t);
      return [lerp(cx,t<0?x0:x1,f),lerp(cy,t<0?y0:y1,f**3),k];
    });
-   patch(trim,72,2,(u,v)=>mix(endPoint(2*u-1,1),surf(x,2*u-1),v));
+   const lip=patch(trim,72,2,(u,v)=>mix(endPoint(2*u-1,1),surf(x,2*u-1),v));
+   if(!nose){
+     splitMesh(fasciaMesh,[[boot,hatchCut]]);splitMesh(lip,[[boot,hatchCut]]);
+     hatchPoint=endPoint;
+   }
    patch(black,50,1,(u,v)=>mix(endPoint(2*u-1,0),[x,.164,sideWidth(x,.164)*(2*u-1)],v));
  }
  // Bonnet and windscreen share the same cowl edge.
@@ -182,10 +269,11 @@ function makeJazz(T,refresh) {
     const t=2*u-1;
     return [lerp(236+182*t,207+100*t,v),lerp(192-17*t*t,46+4*t*t,v),1.1];
  });
- patch(1536,68,36,(u,v)=>surf(lerp(1.69,rear,v),2*u-1,.002),(u,v)=>{
+ const rearGlass=patch(1536,68,36,(u,v)=>surf(lerp(1.69,rear,v),2*u-1,.002),(u,v)=>{
     const t=1-2*u;
     return [lerp(278+123*t,275+182*t,v),lerp(98+8*t*t,200-8*t*t,v),1.13];
  });
+ splitMesh(rearGlass,[[boot,hatchCut]],true);
  // Two overlapping viewpoints cover the roof. Avoid the garage background.
  patch(1558,64,28,(u,v)=>surf(lerp(-.317,.65,u),v*2-1),(u,v)=>{
    const x=lerp(223+v*110,553,u);
@@ -193,8 +281,8 @@ function makeJazz(T,refresh) {
  });
  patch(1559,64,28,(u,v)=>surf(lerp(.65,1.69,u),v*2-1),(u,v)=>
    [lerp(5,344+96*v,u),lerp(208+u*31,332,v),1.37]);
- oval([1.646,1.466,0],[.143,.029,.621],paint);
- oval([1.776,1.464,0],[.02,.013,.191],red);
+ boot.carrier.add(oval([1.691,1.473,0],[.102,.029,.621],paint),
+                  oval([1.776,1.464,0],[.02,.013,.191],red));
  oval([1.274,1.53,0],[.062,.022,.046],black);
  line([[1.283,1.53,0],[1.405,1.77,0]],.007);
  add(new T.BoxGeometry(3.7,.052,1.3),black,[0,.185,0]);
@@ -202,7 +290,7 @@ function makeJazz(T,refresh) {
  // window sill, shoulder crease and lower panel edge (including arches).
  function panel(s,id,anchors,faded=false){
    const start=anchors[0][0],end=anchors.at(-1)[0];
-   patch(id,130,34,(u,v)=>{
+   const skin=patch(id,130,34,(u,v)=>{
      const x=lerp(start,end,u);
      return side(s,x,lerp(waist(x),bottom(x),v),faded?.001:0);
    },(u,v,[x,y])=>{
@@ -212,6 +300,7 @@ function makeJazz(T,refresh) {
      const lift=id===1569?.22*v:0;
      return [...p,k+lift,faded?clamp((end-x)/.26):1];
    },1,1,faded);
+   if(start<1.19&&end>-.87)splitSide(skin,s);
  }
  // Left front wing, passenger door and rear quarter, including the fuel lid.
  panel(1,1542,[
@@ -263,7 +352,7 @@ function makeJazz(T,refresh) {
  ]);
  // Fit the detailed wheel-arch photograph to the arch apex, door shut line
  // and bumper joint. Feather only the boundary, leaving the marks opaque.
- patch(1564,100,44,(u,v)=>{
+ const archDetail=patch(1564,100,44,(u,v)=>{
    const x=lerp(1.064,1.764,u),low=max(.34,bottom(x)+.004),high=min(.872,.686+(x-1.064)*1.74,1.05-(x-1.3)*.97);
    return side(-1,x,lerp(low,high,v),.002);
  },(u,v,[x,y])=>{
@@ -274,6 +363,7 @@ function makeJazz(T,refresh) {
       (270+.65*py-px)/22,(211+.68*px-py)/22);
    return [px,py,1.04,clamp(feather)];
  },1,.92,true);
+ splitSide(archDetail,-1);
  // Right rear bumper corner in IMG_1537 is separate from the arch inspection.
  patch(1537,48,32,(u,v)=>{
     const x=lerp(1.669,rear,u);
@@ -282,10 +372,11 @@ function makeJazz(T,refresh) {
  // Upper glass and pillars follow the sill-to-roof curvature.
  function upper(s,id,rows){
    const start=rows[0][0],end=rows.at(-1)[0];
-   patch(id,80,22,(u,v)=>cab(s,lerp(start,end,u),v),(u,v,[x])=>{
+   const glassPanel=patch(id,80,22,(u,v)=>cab(s,lerp(start,end,u),v),(u,v,[x])=>{
      const [x0,y0,x1,y1,k]=interp(rows,x);
      return [lerp(x0,x1,v),lerp(y0,y1,v),k];
    });
+   if(start<1.19&&end>-.87)splitSide(glassPanel,s,true);
  }
  upper(1,1542,[[front,135,341,135,340,1.85],[-1.56,223,287,208,272,1.63],[-1.15,318,232,281,208,1.32],[-.94,363,217,329,165,1.3]]);
  upper(1,1543,[[-.94,4,213,4,129,1.16],[-.64,136,232,151,86,1.12],[-.35,259,236,234,66,1.09],
@@ -303,17 +394,22 @@ function makeJazz(T,refresh) {
    });
    patch(trim,52,4,(u,v)=>surf(lerp(-1.15,-.317,u),s*lerp(.978,1,v),.002));
    line(range(36,u=>surf(lerp(-.317,1.65,u),s*.966,.003)),.007,trim);
-   line(range(30,u=>cab(s,lerp(-.96,1.2,u),0,.002)),.006,trim);
+   for(const [i,part] of doors[s].entries()){
+     const left=i?.228:-.87,right=i?1.19:.228;
+     part.carrier.add(line(range(24,u=>cab(s,lerp(left,right,u),0,.002)),.006,trim));
+   }
    line(range(30,u=>cab(s,lerp(-.992,1.49,u),.968,.001)),.007,paint);
    line(range(20,t=>side(s,lerp(-.871,.934,t),.17,.004)),.009,trim);
    line(range(28,u=>side(s,-.87+.046*u*u-.036*u,lerp(waist(-.87),.203,u),.004)),.0024,trim);
    // Physical mirror housing retains depth from glancing angles.
+   const mirrorStart=car.children.length;
    const mx=s===1?-.518:-.685;
    line([[mx,.898,s*.815],[mx-.02,.934,s*.888],[mx,.971,s*.925]],.033,trim);
    oval([mx,.973,s*.932],[.107,.079,.137],trim);
    oval([mx-.009,.989,s*.933],[.105,.068,.139],paint);
    oval([mx+.078,.978,s*.94],[.022,.054,.096],glass);
    oval([mx-.055,.962,s*1.005],[.05,.006,.056],paint);
+   doors[s][0].carrier.add(...car.children.slice(mirrorStart));
    for(const x of wx){
      const [id,cx,cy,rx,ry,skew,lean,k]=s===1?
         (x<0?[1571,215,414,89,55,16,8,1.12]:[1569,155,489,52,62,17,6,1.58]):
@@ -336,6 +432,125 @@ function makeJazz(T,refresh) {
      });
    }
  }
+ // A recessed photo surface and a continuous reveal behind each opening.
+ // Opening coordinates run hinge to latch (u), sill to roof (v).
+ const chrome=solid(0xb4b9c2,.32,.3);
+ function border(fn,material,width,parent){
+   const points=[...range(32,u=>fn(u,0)),...range(32,v=>fn(1,v)).slice(1),
+     ...range(32,u=>fn(1-u,1)).slice(1),...range(32,v=>fn(0,1-v)).slice(1)];
+   parent.add(line(points,width,material));
+ }
+ function wall(a,b,m,parent){
+   for(const edge of [t=>[t,0],t=>[1,t],t=>[1-t,1],t=>[0,1-t]]){
+     parent.add(patch(m,56,3,(t,f)=>mix(a(...edge(t)),b(...edge(t)),f)));
+   }
+ }
+ function recess(part,surface,id,pixels,depth){
+   const jamb=(u,v)=>surface(u,v,.068);
+   const seal=(u,v)=>surface(.032+.936*u,.03+.94*v,.091);
+   const inside=(u,v)=>surface(.048+.904*u,.048+.904*v,depth+.07*sin(PI*u)*sin(PI*v));
+   wall((u,v)=>surface(u,v,.002),jamb,paint,car);
+   wall(jamb,seal,trim,car);
+   border(seal,black,.014,car);
+   wall(seal,inside,black,car);
+   const scenePhoto=patch(id,50,44,inside,pixels,1.1,.18);
+   scenePhoto.userData.cabin=part.key;
+   part.photo=id;
+ }
+ for(const s of [-1,1])for(const [i,part] of doors[s].entries()){
+   const frontDoor=i===0,carrier=part.carrier;
+   const topLeft=(1.414-.105*(.87+1.53*.98))/(1-.105*1.53);
+   function panelPoint(u,v,d=0){
+     let x,y;
+     if(frontDoor){
+       const q=clamp((v-.65)/.35);
+       x=lerp(-.87+1.53*(topLeft-.98)*q,.228,u);
+       y=v<.65?lerp(.211,.98,v/.65):lerp(.98,lerp(topLeft,1.414+.105*.228,u),q);
+     }else{
+       y=lerp(.211,1.412,v);
+       x=lerp(.228,min(1.19,.63+.66*y),u);
+     }
+     const t=clamp((y-waist(x))/(edge(x)-waist(x)));
+     const z=y<waist(x)?sideWidth(x,y):cab(1,x,t)[2];
+     return [x,y,s*(z-d)];
+   }
+   const outer=(u,v)=>panelPoint(u,v,.001);
+   const inner=(u,v)=>panelPoint(u,v,.034+.026*clamp((.67-v)*20));
+   wall(outer,inner,paint,carrier);
+   border(inner,trim,.009,carrier);
+   const belt=frontDoor?.61:.63;
+   const doorPhoto=frontDoor?(s===1?1585:1577):(s===1?1583:1580);
+   // Corresponding photographed trim, in hinge-to-latch order.
+   const lining={
+     1577:[[129,224],[490,230],[151,405],[411,446]],
+     1585:[[410,214],[114,230],[383,370],[178,448]],
+     1580:[[185,206],[496,224],[226,408],[381,447]],
+     1583:[[329,268],[21,288],[298,458],[186,502]]
+   }[doorPhoto];
+   const upholstered=(u,v)=>panelPoint(u,v*belt,.062+.025*sin(PI*u)*sin(PI*v));
+   carrier.add(patch(doorPhoto,38,24,upholstered,(u,v)=>{
+     return mix(mix(lining[2],lining[3],u),mix(lining[0],lining[1],u),v);
+   },1.16,.16));
+   border((u,v)=>panelPoint(u,lerp(belt,1,v),.033),trim,.019,carrier);
+   carrier.add(line(range(28,u=>panelPoint(u,belt,.055)),.018,trim));
+   carrier.add(line(range(18,t=>panelPoint(.19+.59*t,belt*(.48-.085*t),.095)),.019,trim));
+   carrier.add(line(range(12,t=>panelPoint(.164+.115*t,belt*.79,.081)),.009,chrome));
+   carrier.add(oval(panelPoint(1,.495,.03),[.008,.024,.011],trim));
+   const cabinId=frontDoor?(s===1?1584:1575):(s===1?1550:1578);
+   recess(part,panelPoint,cabinId,(u,v)=>{
+     const t=s===1?u:1-u;
+     if(cabinId===1550)return [lerp(56,431,t),lerp(481,2,v)];
+     return [lerp(4,446,t),lerp(597,5,v)];
+   },.153);
+   // Rubber surrounds and the central pillar remain with the chassis.
+   border((u,v)=>panelPoint(u,v,.06),black,.009,car);
+   if(frontDoor)line(range(32,v=>panelPoint(1,v,.114)),.041,trim);
+ }
+ // Retain a stationary bumper and lamp surrounds as the glass and lid lift.
+ function hatch(u,v,d=0){
+   const z=lerp(-.591,.591,u),h=waist(rear);
+   if(v<=.6){
+     const y=lerp(.404,h,v/.6),p=hatchPoint(z/sideWidth(rear,y),(y-.164)/(h-.164));
+     return [p[0]-d,p[1],z];
+   }
+   const x=lerp(rear,1.69,(v-.6)/.4),p=surf(x,z/half(x),.002);
+   return [p[0]-d,p[1],z];
+ }
+ const hatchInner=(u,v)=>hatch(u,v,.046);
+ wall(hatch,hatchInner,paint,boot.carrier);
+ border(hatchInner,trim,.013,boot.carrier);
+ boot.carrier.add(patch(trim,28,32,(u,v)=>hatchInner(u,v*.607)));
+ border((u,v)=>hatchInner(u,.607+.393*v),trim,.018,boot.carrier);
+ boot.carrier.add(line(range(22,t=>hatch(.41+.18*t,.083,.061)),.017,black));
+ recess(boot,hatch,1545,(u,v)=>[lerp(595,6,u),lerp(434,2,v)],.204);
+ const struts=[-1,1].map(s=>({
+   fixed:V([1.826,1.023,s*.565]),joint:V([1.892,.856,s*.559]),
+   tube:add(new T.CylinderGeometry(.013,.013,1,12),trim),
+   rod:add(new T.CylinderGeometry(.007,.007,1,12),chrome)
+ }));
+ const axisY=V([0,1,0]);
+ function segment(mesh,start,end){
+   const direction=end.clone().sub(start);
+   mesh.position.copy(start).lerp(end,.5);
+   mesh.scale.y=direction.length();mesh.quaternion.setFromUnitVectors(axisY,direction.normalize());
+ }
+ function articulate(){
+   for(const p of Object.values(parts)){
+     const f=p.amount;
+     p.pivot.rotation[p.axis]=p.angle*f*f*(3-2*f);
+     for(const mat of p.windows)mat.uniforms.clarity.value=.62*f;
+   }
+   boot.carrier.updateWorldMatrix(true,false);
+   for(const strut of struts){
+     const {fixed,joint,tube,rod}=strut;
+     tube.visible=rod.visible=boot.amount>.18;
+     const tip=joint.clone().applyMatrix4(boot.carrier.matrixWorld);
+     const mid=fixed.clone().lerp(tip,.54);
+     segment(tube,fixed,mid);segment(rod,mid,tip);
+   }
+ }
+ car.userData={parts,articulate};
+ articulate();
   const shade=document.createElement('canvas');shade.width=shade.height=256;
   const c=shade.getContext('2d'),g=c.createRadialGradient(128,128,0,128,128,128);
   for(const [i,a] of [[0,.86],[.48,.67],[.65,.32],[.84,.064],[1,0]])g.addColorStop(i,'rgba(17,25,39,'+a+')');
