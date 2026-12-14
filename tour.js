@@ -1,7 +1,7 @@
 function tour(){
- const T=THREE, host=$('stage'), scene=new T.Scene(), cam=new T.PerspectiveCamera(18,1,.05,50);
+ const T=THREE, host=$('stage'), scene=new T.Scene(), cam=new T.PerspectiveCamera(23,1,.05,50);
  const renderer=new T.WebGLRenderer({alpha:true,antialias:true});
- renderer.setPixelRatio(Math.min(2,devicePixelRatio));
+ renderer.setPixelRatio(Math.min(2,Math.max(1.55,devicePixelRatio)));
  host.append(renderer.domElement);
  let dirty=true;
  const car=makeJazz(T,()=>{dirty=true});
@@ -11,7 +11,8 @@ function tour(){
    const light=new T.DirectionalLight(0xfffefe,power);light.position.set(x,y,z);scene.add(light);
  }
  const {PI,cos,sin,max,min}=Math;
- let angle=2.37,tilt=.188,zoom=1,show=false,auto=false,transition=null;
+ const initialAngle=-.706,initialTilt=.115;
+ let angle=initialAngle,tilt=initialTilt,zoom=1,show=false,auto=false,transition=null;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const focus={frontR:PI-.56,rearR:PI-.61,frontL:.56,rearL:.61,boot:PI/2+.14};
  const opened=new Set();
@@ -104,7 +105,7 @@ function tour(){
    w=host.clientWidth;h=host.clientHeight;if(!w||!h)return;
    renderer.setSize(w,h,false);cam.aspect=w/h;
    const narrow=w<=760;
-   dist=max(2.175/(cam.aspect*(narrow?.91:.77)),1.045/(narrow?.61:.635))/Math.tan(PI*cam.fov/360);
+   dist=max(2.175/(cam.aspect*(narrow?.91:.77)),1.045/(narrow?.61:.68))/Math.tan(PI*cam.fov/360);
    offset=narrow?-9:-21;
    dirty=true;draw();
  }
@@ -119,7 +120,7 @@ function tour(){
    // extended doors on both sides when they are also open.
    const rearView=lift*(1-swing)*clamp((sin(angle)-.82)/.16,0,1);
    const fit=dist*(1-.36*rearView);
-   const room=w<=760?clamp((h-226)/h,.44,.61):.635;
+   const room=w<=760?clamp((h-226)/h,.44,.61):.68;
    const minHeight=(1.045-.06*rearView)/room;
    const distance=max(fit,max(minHeight,vertical/.722)/Math.tan(PI*cam.fov/360))*(1+extra);
    const center=new T.Vector3(.38*lift,.756+.15*lift,0);
@@ -166,7 +167,7 @@ function tour(){
  function move(dx,dy=0,k=1){
    spin(false);transition=null;angle+=dx;tilt=clamp(tilt+dy,.025,1.39);zoom=clamp(zoom*k,.76,2.15);dirty=true;
  }
- function reset(){setAll(false);angle=2.37;tilt=.188;zoom=1;move(0)}
+ function reset(){setAll(false);angle=initialAngle;tilt=initialTilt;zoom=1;move(0)}
  $('closer').onclick=()=>move(0,0,1.15);
  $('farther').onclick=()=>move(0,0,1/1.15);
  $('home').onclick=reset;

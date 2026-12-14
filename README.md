@@ -2,7 +2,7 @@
 
 [Open the interactive tour](https://ph7klw76.github.io/car/)
 
-Drag the car to turn it or use the arrows. The **Actual photo** preview follows the camera. Select it to inspect the full photograph. From the opening view, turn right once for the scuffs on the right rear wheel arch.
+Drag the car to turn it or use the arrows. The **Actual photo** preview follows the camera. Select it to inspect the full photograph. Open **Condition notes** to go straight to the photographed scuffs on the right rear wheel arch.
 
 Turn on **Hotspots** for additional close-ups, including cabin views. **Condition notes** links directly to four areas of wear. Select **67,127 km** to see the photographed odometer reading.
 
@@ -14,7 +14,7 @@ Tap a door or the boot on the model, or use the five buttons below it. Each open
 
 The eight areas contain 53 photos. Select **Photos** for the full collection or filter it by area. Double-click or pinch to zoom, then drag to pan. Use the arrows to move between shots.
 
-The 3D model uses 16 exterior and 9 interior photographs on an approximate body shape. The doors and tailgate rotate on hinges. Recessed photo surfaces show the cabin from each doorway and the single available view of the open boot. Some details may stretch at seams or at oblique angles, and the renderer adjusts brightness and colour for the different garage lighting. Use the full photographs to judge visible wear. The set does not document the engine bay or the underbody and cannot establish mechanical or hybrid battery health.
+The 3D model combines a shaped silver body, simulated studio reflections, modelled alloys and details from 16 exterior photographs, including the right rear arch and bumper. The doors and tailgate rotate on hinges. Nine interior photos cover the door linings, cabin views and the single available view of the open boot. The model approximates the shape and finish. Lighting, geometry and texture mapping can change the appearance of wear. Use the full photographs to judge condition. The set does not document the engine bay or the underbody and cannot establish mechanical or hybrid battery health.
 
 ## Run locally
 

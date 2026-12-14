@@ -21,7 +21,7 @@ nav b{font:600 11px/18px Arial;padding:0 6px;border-radius:8px;background:#dfe4e
 .actions button:hover,.tools button:hover,#dismiss:hover,.steer>button:hover{background:#e6ecf8}
 header .actions button{border:1px solid var(--border)}
 #viewer{height:calc(100vh - 76px - clamp(178px,15.7vw,262px));height:calc(100svh - 76px - clamp(178px,15.7vw,262px));min-height:428px;max-height:1050px;position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 49% 45%,#fff 1%,#f4f6f9 48%,#e9edf2 100%)}
-#stage{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab;outline-offset:-4px}
+#stage{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab;outline-offset:-4px;background:radial-gradient(ellipse at 50% 33%,#fff 0%,#f8fafd94 35%,transparent 76%),linear-gradient(178deg,#e4e9f0 0%,#f1f4f7 48%,#dce2eb 65%,#f6f7fa 100%)}
 #stage:active{cursor:grabbing}
 canvas{display:block;width:100%;height:100%}
 .identity,.switches,.legend,#notes,.tools{position:absolute}
